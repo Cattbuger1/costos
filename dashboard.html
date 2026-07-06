@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — Restobar Mema's</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #0b1120;
+      --surface:  #111827;
+      --surface2: #1a2336;
+      --surface3: #1f2937;
+      --border:   rgba(255,255,255,0.06);
+      --accent:   #3b82f6;
+      --accent2:  #8b5cf6;
+      --text:     #f8fafc;
+      --muted:    #94a3b8;
+      --green:    #10b981;
+      --red:      #ef4444;
+      --yellow:   #f59e0b;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 28px;
+      background: rgba(17,24,39,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+    }
+    .navbar-brand { display: flex; align-items: center; gap: 10px; }
+    .navbar-brand img { width: 40px; height: 40px; border-radius: 9px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(59,130,246,0.5)); }
+    .navbar-brand span { font-size: 17px; font-weight: 700; }
+    .navbar-right { display: flex; align-items: center; gap: 10px; }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2); padding: 7px 13px;
+      border-radius: 999px; border: 1px solid var(--border); font-size: 13px; font-weight: 500;
+    }
+    .avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+    }
+    .btn-sm {
+      padding: 7px 13px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.18s;
+    }
+    .btn-sm:hover { background: var(--surface3); }
+    .btn-sm.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-sm.primary:hover { background: #2563eb; }
+    .btn-sm.danger { border-color: rgba(239,68,68,.3); color: var(--red); }
+    .btn-sm.danger:hover { background: rgba(239,68,68,.1); }
+
+    /* ── 3 COLUMN LAYOUT ── */
+    .app-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ── MAIN PANEL ── */
+    .main-panel {
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* month bar */
+    .month-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .month-bar h2 { font-size: 20px; font-weight: 700; flex: 1; }
+    select {
+      padding: 8px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface3);
+      color: var(--text); font-family: 'Outfit', sans-serif; font-size: 13px;
+      cursor: pointer; outline: none;
+    }
+    select:focus { border-color: var(--accent); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border-radius: 14px; border: 1px solid var(--border);
+      padding: 18px; position: relative; overflow: hidden;
+      transition: transform .18s, box-shadow .18s;
+    }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+    .kpi-card::after {
+      content: ''; position: absolute;
+      bottom: 0; left: 0; right: 0; height: 3px;
+      background: var(--kc);
+      border-radius: 0 0 14px 14px;
+    }
+    .kpi-card.v { --kc: #3b82f6; }
+    .kpi-card.c { --kc: #ef4444; }
+    .kpi-card.u { --kc: #10b981; }
+    .kpi-card.m { --kc: #8b5cf6; }
+    .kpi-icon { font-size: 22px; margin-bottom: 10px; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+    .kpi-value { font-size: 24px; font-weight: 700; }
+
+    /* Chart section */
+    .section-label {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px;
+    }
+    .card {
+      background: var(--surface); border-radius: 14px;
+      border: 1px solid var(--border); padding: 20px;
+    }
+
+    /* FIX: every canvas MUST live in a wrapper with explicit height */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .chart-wrap canvas { display: block; width: 100% !important; }
+
+    /* Chart grid rows */
+    .charts-row {
+      display: grid;
+      gap: 14px;
+    }
+    .charts-row.two   { grid-template-columns: 1fr 1fr; }
+    .charts-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      overflow-y: auto;
+      border-left: 1px solid var(--border);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .sidebar-title { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .sidebar-sub   { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+    .tabs {
+      display: flex; gap: 3px; background: var(--surface3);
+      border-radius: 9px; padding: 3px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .tab {
+      flex: 1; padding: 7px 6px; border: none; background: none;
+      color: var(--muted); font-family: 'Outfit', sans-serif;
+      font-size: 12px; font-weight: 500; border-radius: 6px;
+      cursor: pointer; transition: all .18s; text-align: center; white-space: nowrap;
+    }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 14px; }
+
+    /* Fields */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .input-wrap {
+      display: flex; align-items: center;
+      border: 1px solid var(--border); border-radius: 9px;
+      background: var(--surface3); overflow: hidden; transition: border-color .18s;
+    }
+    .input-wrap:focus-within { border-color: var(--accent); }
+    .input-wrap .pfx {
+      padding: 10px 10px; font-size: 12px; color: var(--muted);
+      background: rgba(255,255,255,.03); border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .input-wrap input[type=number], .input-wrap input[type=text] {
+      flex: 1; padding: 10px 10px; border: none; background: transparent;
+      color: var(--text); font-family: 'Outfit', sans-serif; font-size: 14px;
+      outline: none;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { opacity: 0.4; }
+
+    /* Range */
+    .range-field { display: flex; flex-direction: column; gap: 5px; }
+    .range-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .range-header span { color: var(--text); font-weight: 700; font-size: 13px; }
+    input[type=range] {
+      width: 100%; -webkit-appearance: none; height: 5px;
+      border-radius: 4px; background: var(--surface3);
+      border: none; padding: 0; outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--accent); cursor: pointer;
+      border: 2px solid var(--bg); box-shadow: 0 0 6px rgba(59,130,246,.5);
+    }
+
+    /* Monthly table */
+    .month-table { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .month-row {
+      display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center;
+    }
+    .month-row .mname { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    /* Apply / Reset buttons */
+    .apply-btn {
+      width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent), #2563eb);
+      color: #fff; border: none; border-radius: 10px;
+      font-size: 14px; font-weight: 600; font-family: 'Outfit', sans-serif;
+      cursor: pointer; transition: all .18s;
+    }
+    .apply-btn:hover { box-shadow: 0 6px 18px rgba(59,130,246,.4); transform: translateY(-1px); }
+    .reset-btn {
+      width: 100%; padding: 11px; background: rgba(239,68,68,.1);
+      color: var(--red); border: 1px solid rgba(239,68,68,.25); border-radius: 10px;
+      font-size: 13px; font-weight: 600; font-family: 'Outfit', sans-serif; cursor: pointer;
+      transition: all .18s;
+    }
+    .reset-btn:hover { background: rgba(239,68,68,.18); }
+
+    /* Summary */
+    .sum-list { display: flex; flex-direction: column; gap: 6px; }
+    .sum-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 11px; border-radius: 8px; background: rgba(255,255,255,.02);
+      font-size: 13px;
+    }
+    .sum-item .sl { color: var(--muted); }
+    .sum-item strong { color: var(--text); }
+    .sum-item.total {
+      background: rgba(59,130,246,.07); border: 1px solid rgba(59,130,246,.15);
+      margin-top: 4px;
+    }
+    .sum-item.total .sl { color: var(--text); font-weight: 600; }
+
+    .divider { height: 1px; background: var(--border); }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 4px; }
+
+    @media (max-width: 1100px) {
+      .app-body { grid-template-columns: 1fr; }
+      .sidebar { border-left: none; border-top: 1px solid var(--border); }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 600px) {
+      .charts-row.two, .charts-row.three { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <img src="Memas.png" alt="Logo Mema's">
+    <span>Restobar Mema's</span>
+  </div>
+  <div class="navbar-right">
+    <div class="user-chip">
+      <div class="avatar" id="userAvatar">?</div>
+      <span id="userName">Invitado</span>
+    </div>
+    <button class="btn-sm primary" id="btnExport">Exportar</button>
+    <button class="btn-sm danger" id="btnLogout">Cerrar sesión</button>
+  </div>
+</nav>
+
+<div class="app-body">
+
+  <!-- ══ MAIN PANEL ══ -->
+  <main class="main-panel">
+
+    <!-- Month bar -->
+    <div class="month-bar">
+      <h2 id="pageTitle">Panel de Control</h2>
+      <button class="btn-sm" id="btnPrev">&#8592;</button>
+      <select id="monthSelect">
+        <option value="0">Enero</option><option value="1">Febrero</option>
+        <option value="2">Marzo</option><option value="3">Abril</option>
+        <option value="4">Mayo</option><option value="5">Junio</option>
+        <option value="6">Julio</option><option value="7">Agosto</option>
+        <option value="8">Setiembre</option><option value="9">Octubre</option>
+        <option value="10">Noviembre</option><option value="11">Diciembre</option>
+      </select>
+      <button class="btn-sm" id="btnNext">&#8594;</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card v"><div class="kpi-icon">💰</div><div class="kpi-label">Ventas del Mes</div><div class="kpi-value" id="kpiVentas">—</div></div>
+      <div class="kpi-card c"><div class="kpi-icon">📉</div><div class="kpi-label">Egresos Totales</div><div class="kpi-value" id="kpiCostos">—</div></div>
+      <div class="kpi-card u"><div class="kpi-icon">✅</div><div class="kpi-label">Utilidad Neta</div><div class="kpi-value" id="kpiUtilidad">—</div></div>
+      <div class="kpi-card m"><div class="kpi-icon">📊</div><div class="kpi-label">Margen Neto</div><div class="kpi-value" id="kpiMargen">—</div></div>
+    </div>
+
+    <!-- Row 1: Tendencia 12m + Ventas vs Egresos -->
+    <div class="charts-row two">
+      <div class="card">
+        <div class="section-label">Tendencia de Ventas — 12 meses</div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-label">Ventas vs Egresos vs Utilidad</div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Doughnut + Margen + Radar -->
+    <div class="charts-row three">
+      <div class="card">
+        <div class="section-label">Estructura de Gastos</div>
+        <div class="chart-wrap" style="height:230px">
+          <canvas id="doughnutChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-label">Margen Neto Mensual (%)</div>
+        <div class="chart-wrap" style="height:230px">
+          <canvas id="marginChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-label">Radar de Costos</div>
+        <div class="chart-wrap" style="height:230px">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3: Barras horizontales top gastos + Acumulado -->
+    <div class="charts-row two">
+      <div class="card">
+        <div class="section-label">Ranking de Gastos</div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="hbarChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-label">Ventas Acumuladas Anuales</div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="areaChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Editar Datos</div>
+    <div class="sidebar-sub">Todos los valores se actualizan en tiempo real.</div>
+
+    <div class="tabs">
+      <button class="tab active" data-t="ventas">Ventas</button>
+      <button class="tab" data-t="meses">Por Mes</button>
+      <button class="tab" data-t="gastos">Gastos</button>
+      <button class="tab" data-t="resumen">Resumen</button>
+    </div>
+
+    <!-- ── TAB VENTAS ── -->
+    <div class="tab-panel active" id="tp-ventas">
+      <div class="range-field">
+        <div class="range-header">Ventas mes actual <span id="rVentasVal">S/ 0</span></div>
+        <input type="range" id="rVentas" min="10000" max="250000" step="1000" value="72000">
+      </div>
+      <div class="range-field">
+        <div class="range-header">% Costo de Venta <span id="rCostPctVal">52%</span></div>
+        <input type="range" id="rCostPct" min="15" max="90" step="1" value="52">
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label>Ventas exactas (sobrescribe slider)</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="exactVentas" placeholder="Ej. 78000" min="0"></div>
+      </div>
+      <div class="range-field">
+        <div class="range-header">% Crecimiento anual esperado <span id="rGrowthVal">5%</span></div>
+        <input type="range" id="rGrowth" min="-20" max="50" step="1" value="5">
+      </div>
+      <div class="field">
+        <label>Precio promedio por cubierto (S/)</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="avgTicket" placeholder="45" value="45" min="1"></div>
+      </div>
+      <div class="field">
+        <label>Clientes atendidos (aprox.)</label>
+        <div class="input-wrap"><span class="pfx">#</span><input type="number" id="numClients" placeholder="0" min="0"></div>
+      </div>
+      <button class="apply-btn" id="applyVentas">Aplicar ↻</button>
+    </div>
+
+    <!-- ── TAB MESES ── -->
+    <div class="tab-panel" id="tp-meses">
+      <div class="sidebar-sub" style="margin-bottom:0">Ajusta las ventas de cada mes individualmente.</div>
+      <div class="month-table" id="monthTable"></div>
+      <button class="apply-btn" id="applyMeses">Aplicar todos los meses ↻</button>
+    </div>
+
+    <!-- ── TAB GASTOS ── -->
+    <div class="tab-panel" id="tp-gastos">
+      <div class="field">
+        <label>Gastos Operativos</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eOp" value="22000" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Gastos Financieros</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eFin" value="3500" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Impuestos</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eImp" value="1333" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Otros Gastos</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eOtros" value="4200" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Mano de Obra</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eMano" value="12000" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Alquiler / Renta</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eAlq" value="5000" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Servicios (agua, luz, gas)</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eServ" value="2800" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Marketing y Publicidad</label>
+        <div class="input-wrap"><span class="pfx">S/</span><input type="number" id="eMkt" value="1500" min="0"></div>
+      </div>
+      <button class="apply-btn" id="applyGastos">Aplicar cambios ↻</button>
+      <button class="reset-btn" id="btnReset">Restablecer valores por defecto</button>
+    </div>
+
+    <!-- ── TAB RESUMEN ── -->
+    <div class="tab-panel" id="tp-resumen">
+      <div class="sum-list" id="summaryList"></div>
+    </div>
+
+  </aside>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   GUARD SESSION
+═══════════════════════════════════════ */
+const session = JSON.parse(localStorage.getItem('mema_session') || 'null');
+if (!session || !session.name) window.location.href = 'index.html';
+document.getElementById('userName').textContent  = session.name;
+document.getElementById('userAvatar').textContent = session.name.charAt(0).toUpperCase();
+
+/* ═══════════════════════════════════════
+   DATOS
+═══════════════════════════════════════ */
+const MONTHS  = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
+const MSHORT  = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+const DEF_SALES = [72000,75000,78000,79000,82000,85000,87000,86000,83000,80000,78000,79000];
+const DEF_EXP = { op:22000, fin:3500, imp:1333, otros:4200, mano:12000, alq:5000, serv:2800, mkt:1500 };
+
+let salesData   = [...DEF_SALES];
+let costPct     = 52;
+let exp         = { ...DEF_EXP };
+let curMonth    = 0;
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+const fmt  = n  => 'S/ ' + Math.round(n).toLocaleString('es-PE');
+const fmtN = n  => Math.round(n).toLocaleString('es-PE');
+
+function getCosts()    { return salesData.map(v => Math.round(v * costPct / 100)); }
+
+function getTotalExp() {
+  return exp.op + exp.fin + exp.imp + exp.otros + exp.mano + exp.alq + exp.serv + exp.mkt;
+}
+
+function getEgresos(idx) {
+  const c = getCosts();
+  return c[idx] + getTotalExp();
+}
+
+function getUtilidad(idx) { return salesData[idx] - getEgresos(idx); }
+function getMargen(idx)   { return ((getUtilidad(idx)/salesData[idx])*100).toFixed(1); }
+
+/* ═══════════════════════════════════════
+   CHART.JS DEFAULTS
+═══════════════════════════════════════ */
+Chart.defaults.color          = '#94a3b8';
+Chart.defaults.borderColor    = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family    = "'Outfit', sans-serif";
+Chart.defaults.font.size      = 11;
+
+/* ═══════════════════════════════════════
+   BUILD CHARTS
+═══════════════════════════════════════ */
+
+// ── 1. Line (tendencia 12m)
+const lineChart = new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: MSHORT,
+    datasets: [
+      { label:'Ventas',  data:[...salesData], borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,.1)', borderWidth:2, tension:0.4, fill:true, pointRadius:3, pointBorderColor:'#3b82f6', pointBackgroundColor:'#0b1120' },
+      { label:'Egresos', data: salesData.map((_,i)=>getEgresos(i)), borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,.05)', borderWidth:2, tension:0.4, fill:false, pointRadius:3, borderDash:[5,4] }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, usePointStyle:true, padding:14 } } },
+    scales:{
+      y:{ beginAtZero:false, grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ callback: v=>'S/'+fmtN(v) } },
+      x:{ grid:{ display:false } }
+    }
+  }
+});
+
+// ── 2. Bar (ventas vs egresos vs utilidad mes actual)
+let barChart = null;
+function buildBarChart(idx) {
+  const ctx = document.getElementById('barChart').getContext('2d');
+  if (barChart) barChart.destroy();
+  const util = getUtilidad(idx);
+  barChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:['Ventas','Egresos','Utilidad'],
+      datasets:[{ data:[salesData[idx], getEgresos(idx), util],
+        backgroundColor:['rgba(59,130,246,.8)','rgba(239,68,68,.8)', util>=0?'rgba(16,185,129,.8)':'rgba(239,68,68,.8)'],
+        borderRadius:7, borderSkipped:false }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        y:{ beginAtZero:true, grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ callback: v=>'S/'+fmtN(v) } },
+        x:{ grid:{ display:false } }
+      }
+    }
+  });
+}
+
+// ── 3. Doughnut (estructura gastos)
+const doughnutChart = new Chart(document.getElementById('doughnutChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Costo Venta','Operativos','Financ.','Impuestos','Mano Obra','Alquiler','Servicios','Marketing','Otros'],
+    datasets:[{ data: getDoughnutData(0), backgroundColor:['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#06b6d4','#f97316','#a855f7','#64748b'], borderWidth:0, hoverOffset:6 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'68%',
+    plugins:{ legend:{ position:'bottom', labels:{ boxWidth:9, padding:10, usePointStyle:true, font:{ size:10 } } } }
+  }
+});
+
+function getDoughnutData(idx) {
+  const c = getCosts();
+  return [c[idx], exp.op, exp.fin, exp.imp, exp.mano, exp.alq, exp.serv, exp.mkt, exp.otros];
+}
+
+// ── 4. Margin area
+const marginChart = new Chart(document.getElementById('marginChart'), {
+  type:'line',
+  data:{
+    labels: MSHORT,
+    datasets:[{ label:'Margen %', data: salesData.map((_,i)=>parseFloat(getMargen(i))),
+      borderColor:'#8b5cf6', backgroundColor:'rgba(139,92,246,.1)', borderWidth:2, tension:0.4, fill:true,
+      pointRadius:3, pointBackgroundColor:'#0b1120', pointBorderColor:'#8b5cf6' }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      y:{ grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ callback: v=>v+'%' } },
+      x:{ grid:{ display:false } }
+    }
+  }
+});
+
+// ── 5. Radar (distribución de costos)
+const radarChart = new Chart(document.getElementById('radarChart'), {
+  type:'radar',
+  data:{
+    labels:['Op.','Financ.','Impuest.','Mano obra','Alquiler','Servicios','Marketing','Otros'],
+    datasets:[{ label:'Gastos', data:[exp.op, exp.fin, exp.imp, exp.mano, exp.alq, exp.serv, exp.mkt, exp.otros],
+      borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.15)', borderWidth:2, pointRadius:3 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{ r:{ grid:{ color:'rgba(255,255,255,.08)' }, ticks:{ display:false }, pointLabels:{ color:'#94a3b8', font:{ size:10 } } } }
+  }
+});
+
+// ── 6. Horizontal bar (ranking de gastos)
+let hbarChart = null;
+function buildHbarChart() {
+  const ctx = document.getElementById('hbarChart').getContext('2d');
+  if (hbarChart) hbarChart.destroy();
+  const labels = ['Operativos','Mano Obra','Alquiler','Servicios','Impuestos','Marketing','Financ.','Otros'];
+  const vals   = [exp.op, exp.mano, exp.alq, exp.serv, exp.imp, exp.mkt, exp.fin, exp.otros];
+  // sort desc
+  const pairs = labels.map((l,i)=>({l,v:vals[i]})).sort((a,b)=>b.v-a.v);
+  hbarChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: pairs.map(p=>p.l),
+      datasets:[{ data: pairs.map(p=>p.v),
+        backgroundColor:['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#06b6d4','#f97316','#64748b'],
+        borderRadius:5, borderSkipped:false }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ beginAtZero:true, grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ callback: v=>'S/'+fmtN(v) } },
+        y:{ grid:{ display:false } }
+      }
+    }
+  });
+}
+
+// ── 7. Area chart (ventas acumuladas)
+const areaChart = new Chart(document.getElementById('areaChart'), {
+  type:'line',
+  data:{
+    labels: MSHORT,
+    datasets:[{ label:'Acumulado', data: getAcumData(),
+      borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,.1)', borderWidth:2, tension:0.4, fill:true,
+      pointRadius:3, pointBackgroundColor:'#0b1120', pointBorderColor:'#f59e0b' }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      y:{ beginAtZero:false, grid:{ color:'rgba(255,255,255,.04)' }, ticks:{ callback: v=>'S/'+fmtN(v) } },
+      x:{ grid:{ display:false } }
+    }
+  }
+});
+
+function getAcumData() {
+  let acc = 0;
+  return salesData.map(v => { acc += v; return acc; });
+}
+
+/* ═══════════════════════════════════════
+   UPDATE ALL
+═══════════════════════════════════════ */
+function updateAll() {
+  const idx = curMonth;
+
+  // KPIs
+  const ventas   = salesData[idx];
+  const egresos  = getEgresos(idx);
+  const utilidad = getUtilidad(idx);
+  const margen   = getMargen(idx);
+
+  document.getElementById('kpiVentas').textContent   = fmt(ventas);
+  document.getElementById('kpiCostos').textContent   = fmt(egresos);
+  document.getElementById('kpiUtilidad').textContent = fmt(utilidad);
+  document.getElementById('kpiMargen').textContent   = margen + '%';
+  document.getElementById('kpiUtilidad').style.color = utilidad >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('kpiMargen').style.color   = parseFloat(margen) >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('pageTitle').textContent   = 'Panel — ' + MONTHS[idx];
+
+  // Line chart
+  lineChart.data.datasets[0].data = [...salesData];
+  lineChart.data.datasets[1].data = salesData.map((_,i) => getEgresos(i));
+  lineChart.update('none');
+
+  // Bar
+  buildBarChart(idx);
+
+  // Doughnut
+  doughnutChart.data.datasets[0].data = getDoughnutData(idx);
+  doughnutChart.update('none');
+
+  // Margin
+  marginChart.data.datasets[0].data = salesData.map((_,i) => parseFloat(getMargen(i)));
+  marginChart.update('none');
+
+  // Radar
+  radarChart.data.datasets[0].data = [exp.op, exp.fin, exp.imp, exp.mano, exp.alq, exp.serv, exp.mkt, exp.otros];
+  radarChart.update('none');
+
+  // Hbar
+  buildHbarChart();
+
+  // Area
+  areaChart.data.datasets[0].data = getAcumData();
+  areaChart.update('none');
+
+  // Summary
+  const costs = getCosts();
+  document.getElementById('summaryList').innerHTML = `
+    <div class="sum-item"><span class="sl">Ventas brutas</span><strong>${fmt(ventas)}</strong></div>
+    <div class="sum-item"><span class="sl">Costo de venta (${costPct}%)</span><strong>${fmt(costs[idx])}</strong></div>
+    <div class="sum-item"><span class="sl">Gastos operativos</span><strong>${fmt(exp.op)}</strong></div>
+    <div class="sum-item"><span class="sl">Mano de obra</span><strong>${fmt(exp.mano)}</strong></div>
+    <div class="sum-item"><span class="sl">Alquiler</span><strong>${fmt(exp.alq)}</strong></div>
+    <div class="sum-item"><span class="sl">Servicios</span><strong>${fmt(exp.serv)}</strong></div>
+    <div class="sum-item"><span class="sl">Gastos financieros</span><strong>${fmt(exp.fin)}</strong></div>
+    <div class="sum-item"><span class="sl">Impuestos</span><strong>${fmt(exp.imp)}</strong></div>
+    <div class="sum-item"><span class="sl">Marketing</span><strong>${fmt(exp.mkt)}</strong></div>
+    <div class="sum-item"><span class="sl">Otros</span><strong>${fmt(exp.otros)}</strong></div>
+    <div class="divider"></div>
+    <div class="sum-item total"><span class="sl">Total Egresos</span><strong>${fmt(egresos)}</strong></div>
+    <div class="sum-item total" style="background:${utilidad>=0?'rgba(16,185,129,.08)':'rgba(239,68,68,.08)'}; border-color:${utilidad>=0?'rgba(16,185,129,.2)':'rgba(239,68,68,.2)'}" >
+      <span class="sl">Utilidad Neta</span>
+      <strong style="color:${utilidad>=0?'var(--green)':'var(--red)'}; font-size:16px">${fmt(utilidad)}</strong>
+    </div>
+  `;
+}
+
+/* ═══════════════════════════════════════
+   SIDEBAR — monthly table
+═══════════════════════════════════════ */
+function buildMonthTable() {
+  const tbl = document.getElementById('monthTable');
+  tbl.innerHTML = MONTHS.map((m,i) => `
+    <div class="month-row">
+      <span class="mname">${MSHORT[i]}</span>
+      <div class="input-wrap">
+        <span class="pfx">S/</span>
+        <input type="number" data-mi="${i}" class="mi-input" value="${salesData[i]}" min="0">
+      </div>
+    </div>
+  `).join('');
+}
+buildMonthTable();
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tp-' + btn.dataset.t).classList.add('active');
+  });
+});
+
+/* ═══════════════════════════════════════
+   CONTROLS
+═══════════════════════════════════════ */
+// Range ventas
+const rVentas = document.getElementById('rVentas');
+const rVentasVal = document.getElementById('rVentasVal');
+rVentas.addEventListener('input', () => { rVentasVal.textContent = fmt(rVentas.value); });
+
+// Range cost pct
+const rCostPct = document.getElementById('rCostPct');
+const rCostPctVal = document.getElementById('rCostPctVal');
+rCostPct.addEventListener('input', () => { rCostPctVal.textContent = rCostPct.value + '%'; });
+
+// Range growth
+const rGrowth = document.getElementById('rGrowth');
+const rGrowthVal = document.getElementById('rGrowthVal');
+rGrowth.addEventListener('input', () => { rGrowthVal.textContent = rGrowth.value + '%'; });
+
+// Apply ventas tab
+document.getElementById('applyVentas').addEventListener('click', () => {
+  const exact = parseFloat(document.getElementById('exactVentas').value);
+  if (!isNaN(exact) && exact > 0) {
+    salesData[curMonth] = exact;
+  } else {
+    salesData[curMonth] = parseFloat(rVentas.value);
+  }
+  costPct = parseInt(rCostPct.value);
+  buildMonthTable();
+  updateAll();
+});
+
+// Apply meses
+document.getElementById('applyMeses').addEventListener('click', () => {
+  document.querySelectorAll('.mi-input').forEach(inp => {
+    const i = parseInt(inp.dataset.mi);
+    const v = parseFloat(inp.value);
+    if (!isNaN(v) && v >= 0) salesData[i] = v;
+  });
+  updateAll();
+});
+
+// Apply gastos
+document.getElementById('applyGastos').addEventListener('click', () => {
+  exp.op    = parseFloat(document.getElementById('eOp').value)   || 0;
+  exp.fin   = parseFloat(document.getElementById('eFin').value)  || 0;
+  exp.imp   = parseFloat(document.getElementById('eImp').value)  || 0;
+  exp.otros = parseFloat(document.getElementById('eOtros').value)|| 0;
+  exp.mano  = parseFloat(document.getElementById('eMano').value) || 0;
+  exp.alq   = parseFloat(document.getElementById('eAlq').value)  || 0;
+  exp.serv  = parseFloat(document.getElementById('eServ').value) || 0;
+  exp.mkt   = parseFloat(document.getElementById('eMkt').value)  || 0;
+  updateAll();
+});
+
+// Reset
+document.getElementById('btnReset').addEventListener('click', () => {
+  salesData = [...DEF_SALES];
+  exp       = { ...DEF_EXP };
+  costPct   = 52;
+  rVentas.value   = salesData[curMonth]; rVentasVal.textContent = fmt(salesData[curMonth]);
+  rCostPct.value  = 52; rCostPctVal.textContent = '52%';
+  rGrowth.value   = 5;  rGrowthVal.textContent = '5%';
+  document.getElementById('eOp').value    = DEF_EXP.op;
+  document.getElementById('eFin').value   = DEF_EXP.fin;
+  document.getElementById('eImp').value   = DEF_EXP.imp;
+  document.getElementById('eOtros').value = DEF_EXP.otros;
+  document.getElementById('eMano').value  = DEF_EXP.mano;
+  document.getElementById('eAlq').value   = DEF_EXP.alq;
+  document.getElementById('eServ').value  = DEF_EXP.serv;
+  document.getElementById('eMkt').value   = DEF_EXP.mkt;
+  buildMonthTable();
+  updateAll();
+});
+
+// Month nav
+const monthSel = document.getElementById('monthSelect');
+function setMonth(idx) {
+  curMonth = idx;
+  monthSel.value = idx;
+  rVentas.value  = salesData[idx];
+  rVentasVal.textContent = fmt(salesData[idx]);
+  updateAll();
+}
+monthSel.addEventListener('change', () => setMonth(parseInt(monthSel.value)));
+document.getElementById('btnPrev').addEventListener('click', () => setMonth((curMonth-1+12)%12));
+document.getElementById('btnNext').addEventListener('click', () => setMonth((curMonth+1)%12));
+
+// Logout
+document.getElementById('btnLogout').addEventListener('click', () => {
+  localStorage.removeItem('mema_session');
+  window.location.href = 'index.html';
+});
+
+// Export
+document.getElementById('btnExport').addEventListener('click', () => {
+  const payload = {
+    exportado: new Date().toISOString(), usuario: session.name,
+    mes: MONTHS[curMonth],
+    kpis:{
+      ventas: salesData[curMonth], egresos: getEgresos(curMonth),
+      utilidad: getUtilidad(curMonth), margen: getMargen(curMonth)+'%'
+    },
+    gastos: exp, costoPct: costPct+'%'
+  };
+  const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=`memas-${MONTHS[curMonth].toLowerCase()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+});
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+rVentasVal.textContent = fmt(salesData[0]);
+rVentas.value = salesData[0];
+buildHbarChart();
+updateAll();
+</script>
+</body>
+</html>
